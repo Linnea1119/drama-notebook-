@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>短剧小本本</title>
+<meta name="theme-color" content="#FFC8D8">
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoi55Sc5Yqo5bCP5pysIiwic2hvcnRfbmFtZSI6IuWKoOe7hOWFseS6pSIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjZmZmOWZiIiwidGhlbWVfY29sb3IiOiIjZmZjOGQ4In0=">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        pink: '#FFC8D8',
+        blue: '#C8E1FF',
+        cream: '#FFF9FB',
+        darktxt: '#444455'
+      },
+      fontFamily: {
+        cute: ['system-ui', 'PingFang SC', 'sans-serif']
+      }
+    }
+  }
+}
+</script>
+<style>
+*{ -webkit-tap-highlight-color: transparent; }
+body {
+  background-color: #FFF9FB;
+  font-family: system-ui, PingFang SC, sans-serif;
+  color:#444455;
+}
+.card{
+  border-radius:24px;
+  border:2px solid #444455;
+  box-shadow:4px 4px 0 #00000015;
+}
+.btn{
+  border-radius:999px;
+  border:1.5px solid #444455;
+}
+.wave-border{
+  border-radius:20px;
+  border:2px solid #444455;
+}
+.capsule{
+  border-radius:999px;
+  border:1.5px solid #444455;
+}
+.line-dash{
+  border-left:2px dashed #ccc;
+}
+</style>
+</head>
+<body class="pb-20">
+<div id="app" class="max-w-md mx-auto px-4 py-5">
+  <!-- 首页 -->
+  <div id="page-home">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2">
+        <i class="fa fa-television text-2xl text-pink"></i>
+        <h1 class="text-xl font-bold">我的短剧小本本</h1>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="openSearch()" class="btn bg-blue px-3 py-1"><i class="fa fa-search"></i></button>
+        <button onclick="openBackup()" class="btn bg-pink px-3 py-1"><i class="fa fa-cloud"></i></button>
+      </div>
+    </div>
+    <div class="flex gap-2 mb-4">
+      <input id="linkInput" class="flex-1 btn bg-white px-4 py-2 outline-none" placeholder="粘贴番茄短剧分享链接✨">
+      <button onclick="addFromLink()" class="btn bg-pink px-4 py-2">导入</button>
+    </div>
+    <div class="flex gap-2 overflow-x-auto pb-2 mb-4" id="filterRow">
+      <button onclick="setFilter('all')" class="capsule px-3 py-1 bg-white filter-btn active">全部</button>
+      <button onclick="setFilter('waiting')" class="capsule px-3 py-1 bg-white filter-btn">⏳待预约</button>
+      <button onclick="setFilter('watching')" class="capsule px-3 py-1 bg-white filter-btn">📖追更中</button>
+      <button onclick="setFilter('done')" class="capsule px-3 py-1 bg-white filter-btn">✅已看完</button>
+      <button onclick="setFilter('drop')" class="capsule px-3 py-1 bg-white filter-btn">💨弃剧</button>
+    </div>
+    <div id="cardList" class="flex flex-col gap-4"></div>
+  </div>
+
+  <!-- 详情页 -->
+  <div id="page-detail" class="hidden">
+    <div class="flex items-center gap-2 mb-4">
+      <button onclick="backHome()" class="btn bg-white px-3 py-1"><i class="fa fa-arrow-left"></i></button>
+      <h2 id="detailTitle" class="text-lg font-bold truncate"></h2>
+    </div>
+    <div class="card bg-white p-4">
+      <img id="detailCover" class="wave-border w-full h-48 object-cover mb-3" src="" alt="">
+      <button id="jumpTomato" onclick="jumpTomato()" class="btn bg-pink w-full py-2 mb-4">去番茄看剧</button>
+
+      <div class="mb-4">
+        <h3 class="font-bold mb-2">🎭主角清单</h3>
+        <div id="actorWrap" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="mb-4" id="areaWait">
+        <h3 class="font-bold mb-2">📅上线&提醒</h3>
+        <div>预期上线：<span id="onlineDate"></span></div>
+        <div class="text-pink font-bold" id="countDownTxt"></div>
+        <div class="flex items-center justify-between mt-2">
+          <span>上线前1天提醒</span>
+          <input type="checkbox" id="notify1" class="w-5 h-5">
+        </div>
+        <div class="flex items-center justify-between mt-1">
+          <span>上线当天提醒</span>
+          <input type="checkbox" id="notifyDay" class="w-5 h-5">
+        </div>
+      </div>
+
+      <div class="mb-4" id="areaProgress">
+        <h3 class="font-bold mb-2">📌进度记录</h3>
+        <div class="flex gap-2 mb-2">
+          <input id="nowS" class="btn w-16 px-2 py-1 outline-none" placeholder="季">
+          <span>E</span>
+          <input id="nowE" class="btn w-16 px-2 py-1 outline-none" placeholder="集">
+        </div>
+        <div class="flex gap-2 mb-2">
+          <span>总季：</span>
+          <input id="totalS" class="btn w-14 px-2 py-1 outline-none" placeholder="无">
+          <span>总集：</span>
+          <input id="totalE" class="btn w-14 px-2 py-1 outline-none">
+        </div>
+        <button onclick="saveProgress()" class="btn bg-blue w-full py-2">更新进度</button>
+      </div>
+
+      <div class="mb-4">
+        <h3 class="font-bold mb-2">📜刷剧日志</h3>
+        <div id="logWrap" class="pl-4 border-l-2 border-dashed border-gray-300 space-y-2"></div>
+      </div>
+
+      <div class="mb-4">
+        <h3 class="font-bold mb-2">🏷标签</h3>
+        <div class="flex gap-2">
+          <label class="capsule px-2 py-1 bg-blue">
+            <input type="checkbox" id="tagReWatch"> 二刷
+          </label>
+          <label class="capsule px-2 py-1 bg-gray-100">
+            <input type="checkbox" id="tagAvoid"> 避雷
+          </label>
+        </div>
+        <div class="mt-2">二刷次数：<span id="rewatchCnt">0</span></div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 mb-4">
+        <button onclick="setStatus('waiting')" class="capsule px-3 py-1 bg-white">待预约</button>
+        <button onclick="setStatus('watching')" class="capsule px-3 py-1 bg-white">追更中</button>
+        <button onclick="setStatus('done')" class="capsule px-3 py-1 bg-white">已看完</button>
+        <button onclick="setStatus('drop')" class="capsule px-3 py-1 bg-white">弃剧</button>
+      </div>
+      <button onclick="deleteItem()" class="text-gray-400 text-sm w-full">删除本条短剧</button>
+    </div>
+  </div>
+
+  <!-- 搜索弹窗 -->
+  <div id="popSearch" class="fixed inset-0 bg-black/30 hidden z-50 flex items-start justify-center pt-10 px-4">
+    <div class="card bg-white w-full max-w-md p-4">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold">搜索 / 演员筛选</h3>
+        <button onclick="closeSearch()"><i class="fa fa-times text-xl"></i></button>
+      </div>
+      <input id="searchInput" class="btn w-full px-4 py-2 outline-none mb-3" placeholder="剧名 / 演员名字">
+      <div id="searchResult" class="flex flex-col gap-3 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 备份弹窗 -->
+  <div id="popBackup" class="fixed inset-0 bg-black/30 hidden z-50 flex items-start justify-center pt-10 px-4">
+    <div class="card bg-white w-full max-w-md p-4">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold">☁️备份&导入</h3>
+        <button onclick="closeBackup()"><i class="fa fa-times text-xl"></i></button>
+      </div>
+      <button onclick="exportData()" class="btn bg-blue w-full py-2 mb-2">导出JSON备份</button>
+      <button onclick="triggerImport()" class="btn bg-pink w-full py-2">导入备份文件</button>
+      <input type="file" id="importFile" class="hidden" accept=".json">
+    </div>
+  </div>
+</div>
+
+<script>
+let list = JSON.parse(localStorage.getItem('dramaList')) || [];
+let filter = 'all';
+let currentId = null;
+
+function save(){ localStorage.setItem('dramaList', JSON.stringify(list)); }
+function genId(){ return Date.now().toString(36)+Math.random().toString(36); }
+
+function render(){
+  const wrap = document.getElementById('cardList');
+  let arr = [...list];
+  if(filter === 'waiting') arr = arr.filter(x=>x.status==='waiting');
+  if(filter === 'watching') arr = arr.filter(x=>x.status==='watching');
+  if(filter === 'done') arr = arr.filter(x=>x.status==='done');
+  if(filter === 'drop') arr = arr.filter(x=>x.status==='drop');
+
+  // 排序：预约置顶，其余按最后更新时间倒序
+  const waiting = arr.filter(x=>x.status==='waiting');
+  const others = arr.filter(x=>x.status!=='waiting');
+  others.sort((a,b)=>new Date(b.lastUpdate||0) - new Date(a.lastUpdate||0));
+  arr = [...waiting, ...others];
+
+  wrap.innerHTML = '';
+  arr.forEach(item=>{
+    let statusTxt = {waiting:'⏳待预约',watching:'📖追更中',done:'✅已看完',drop:'💨弃剧'}[item.status];
+    let progressTxt = '';
+    if(item.status==='waiting'){
+      const d = getDiff(item.onlineDate);
+      progressTxt = `还有${d}天上线🥰`;
+    }else{
+      const s = item.nowS || '';
+      const e = item.nowE || '';
+      progressTxt = s ? `S${s}E${e}` : `E${e}`;
+      progressTxt += ` / ${item.totalS?'S'+item.totalS:''}${item.totalE?'E'+item.totalE:''}`;
+    }
+    let reWatchTag = item.reWatchCnt>0 ? `<span class="capsule bg-pink px-2 text-xs">二刷×${item.reWatchCnt}</span>`:'';
+    let html = `
+    <div class="card bg-white p-3">
+      <div class="flex gap-3">
+        <img src="${item.cover||''}" class="wave-border w-20 h-24 object-cover">
+        <div class="flex-1">
+          <div class="flex justify-between items-start">
+            <span class="capsule px-2 py-0.5 text-xs ${item.status==='waiting'?'bg-pink':item.status==='watching'?'bg-blue':item.status==='done'?'bg-green-100':'bg-gray-200'}">${statusTxt}</span>
+            ${reWatchTag}
+          </div>
+          <div class="font-bold mt-1">${item.name}</div>
+          <div class="text-sm text-gray-500">主角：${(item.actors||[]).join('、')}</div>
+          <div class="text-sm mt-1">${progressTxt}</div>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button onclick="addEp('${item.id}')" class="btn px-3 py-1 ${item.status==='waiting'?'bg-gray-100 opacity-50':'bg-blue'}">+1集</button>
+        <button onclick="openDetail('${item.id}')" class="btn px-3 py-1 bg-pink">详情</button>
+      </div>
+    </div>`;
+    wrap.innerHTML += html;
+  })
+}
+
+function getDiff(dateStr){
+  if(!dateStr) return '?';
+  const t1 = new Date();
+  const t2 = new Date(dateStr);
+  const diff = Math.ceil((t2 - t1)/(1000*3600*24));
+  return diff<0 ? 0 : diff;
+}
+
+function setFilter(f){
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('bg-pink'));
+  event.target.classList.add('bg-pink');
+  render();
+}
+
+async function addFromLink(){
+  const link = document.getElementById('linkInput').value.trim();
+  if(!link) return alert('粘贴番茄分享链接');
+  // 简易解析，番茄链接提取name，实际番茄分享链接可以抓标题，这里模拟
+  const mockName = '新番茄短剧 '+Date.now().toString().slice(-4);
+  const newItem = {
+    id:genId(),
+    link:link,
+    name:mockName,
+    cover:'https://picsum.photos/id/237/300/400',
+    actors:[],
+    status:'waiting',
+    onlineDate:'',
+    notify1:true,
+    notifyDay:false,
+    nowS:'',nowE:'',totalS:'',totalE:'',
+    logs:[],
+    reWatchCnt:0,
+    tags:{rewatch:false,avoid:false},
+    createTime:new Date().toISOString(),
+    lastUpdate:new Date().toISOString()
+  };
+  list.push(newItem);
+  save(); render();
+  document.getElementById('linkInput').value='';
+  alert('已添加，去详情页填写上线日期、主角！');
+}
+
+function openDetail(id){
+  currentId = id;
+  const item = list.find(x=>x.id===id);
+  if(!item) return;
+  document.getElementById('page-home').classList.add('hidden');
+  document.getElementById('page-detail').classList.remove('hidden');
+  document.getElementById('detailTitle').innerText = item.name;
+  document.getElementById('detailCover').src = item.cover;
+  document.getElementById('jumpTomato').dataset.link = item.link;
+  document.getElementById('onlineDate').value = item.onlineDate||'';
+  document.getElementById('notify1').checked = !!item.notify1;
+  document.getElementById('notifyDay').checked = !!item.notifyDay;
+  document.getElementById('nowS').value = item.nowS;
+  document.getElementById('nowE').value = item.nowE;
+  document.getElementById('totalS').value = item.totalS;
+  document.getElementById('totalE').value = item.totalE;
+  document.getElementById('rewatchCnt').innerText = item.reWatchCnt;
+  document.getElementById('tagReWatch').checked = !!item.tags.rewatch;
+  document.getElementById('tagAvoid').checked = !!item.tags.avoid;
+  renderActors(item);
+  renderLogs(item);
+  renderCountDown(item);
+}
+function renderActors(item){
+  const wrap = document.getElementById('actorWrap');
+  wrap.innerHTML='';
+  (item.actors||[]).forEach(a=>{
+    wrap.innerHTML += `<span onclick="searchActor('${a}')" class="capsule px-2 py-1 bg-blue cursor-pointer">${a}</span>`
+  })
+  wrap.innerHTML += `<input class="btn w-24 px-2 py-1 outline-none" placeholder="新增主角" onkeydown="if(event.key==='Enter'){addActor(this.value,'${item.id}');this.value=''}">`
+}
+function addActor(name,id){
+  name = name.trim();
+  if(!name) return;
+  const item = list.find(x=>x.id===id);
+  if(!item.actors) item.actors=[];
+  if(!item.actors.includes(name)) item.actors.push(name);
+  save(); openDetail(id);
+}
+function renderLogs(item){
+  const wrap = document.getElementById('logWrap');
+  wrap.innerHTML='';
+  (item.logs||[]).forEach((log,idx)=>{
+    wrap.innerHTML += `
+    <div class="flex justify-between items-center">
+      <div>${log.time.slice(0,16)}｜${log.text}</div>
+      <button onclick="delLog('${item.id}',${idx})" class="text-gray-400 text-sm">删除</button>
+    </div>`
+  })
+}
+function delLog(id,idx){
+  const item = list.find(x=>x.id===id);
+  item.logs.splice(idx,1);
+  save(); openDetail(id);
+}
+function renderCountDown(item){
+  const txt = document.getElementById('countDownTxt');
+  if(!item.onlineDate) return txt.innerText='未填上线日期';
+  const d = getDiff(item.onlineDate);
+  if(d>0) txt.innerText=`还有${d}天上线！`;
+  else txt.innerText='✅已经上线啦';
+}
+function backHome(){
+  document.getElementById('page-detail').classList.add('hidden');
+  document.getElementById('page-home').classList.remove('hidden');
+  currentId=null; render();
+}
+function jumpTomato(){
+  const link = document.getElementById('jumpTomato').dataset.link;
+  if(link) window.open(link);
+}
+function saveProgress(){
+  const item = list.find(x=>x.id===currentId);
+  item.onlineDate = document.getElementById('onlineDate').value;
+  item.notify1 = document.getElementById('notify1').checked;
+  item.notifyDay = document.getElementById('notifyDay').checked;
+  item.nowS = document.getElementById('nowS').value.trim();
+  item.nowE = document.getElementById('nowE').value.trim();
+  item.totalS = document.getElementById('totalS').value.trim();
+  item.totalE = document.getElementById('totalE').value.trim();
+  item.tags.rewatch = document.getElementById('tagReWatch').checked;
+  item.tags.avoid = document.getElementById('tagAvoid').checked;
+  if(item.tags.rewatch && !item.tagOnce){
+    item.reWatchCnt +=1;
+    item.tagOnce=true;
+    item.logs.push({time:new Date().toISOString(), text:'开启二刷'});
+  }
+  item.lastUpdate = new Date().toISOString();
+  item.logs.push({time:new Date().toISOString(), text:`更新进度 S${item.nowS||'-'}E${item.nowE||'-'}`});
+  save(); openDetail(currentId);
+  scheduleNotify(item);
+}
+function setStatus(s){
+  const item = list.find(x=>x.id===currentId);
+  item.status = s;
+  item.lastUpdate = new Date().toISOString();
+  save(); openDetail(currentId);
+}
+function addEp(id){
+  const item = list.find(x=>x.id===id);
+  if(item.status==='waiting') return;
+  let e = Number(item.nowE||0) ||0;
+  e++;
+  item.nowE = String(e);
+  item.lastUpdate = new Date().toISOString();
+  item.logs.push({time:new Date().toISOString(), text:`+1集 → E${e}`});
+  save(); render();
+}
+function deleteItem(){
+  if(!confirm('确定删除这条记录？')) return;
+  list = list.filter(x=>x.id!==currentId);
+  save(); backHome();
+}
+
+// 通知调度（浏览器Notification，iOS Safari支持）
+async function scheduleNotify(item){
+  if(!('Notification' in window)) return;
+  const perm = await Notification.requestPermission();
+  if(perm!=='granted') return;
+  const tOnline = new Date(item.onlineDate).getTime();
+  if(item.notify1){
+    const t1 = tOnline - 24*3600*1000;
+    const delay = t1 - Date.now();
+    if(delay>0){
+      setTimeout(()=>{new Notification('你的短剧小本本',{body:`🥳《${item.name}》明天就要上线啦！`})}, delay)
+    }
+  }
+  if(item.notifyDay){
+    const delayDay = tOnline - Date.now();
+    if(delayDay>0){
+      setTimeout(()=>{new Notification('你的短剧小本本',{body:`🥳《${item.name}》今天上线啦！快去番茄看！`})}, delayDay)
+    }
+  }
+}
+
+// 搜索
+function openSearch(){ document.getElementById('popSearch').classList.remove('hidden'); }
+function closeSearch(){ document.getElementById('popSearch').classList.add('hidden'); }
+function searchActor(name){
+  closeSearch();
+  filter='all';
+  document.getElementById('searchInput').value=name;
+  doSearch();
+}
+function doSearch(){
+  const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+  const resWrap = document.getElementById('searchResult');
+  resWrap.innerHTML='';
+  const hit = list.filter(x=>x.name.toLowerCase().includes(kw) || (x.actors||[]).some(a=>a.toLowerCase().includes(kw)));
+  hit.forEach(item=>{
+    resWrap.innerHTML += `
+    <div class="card bg-white p-3 cursor-pointer" onclick="openDetail('${item.id}');closeSearch();">
+      <div class="font-bold">${item.name}</div>
+      <div class="text-sm">主角：${(item.actors||[]).join('、')}</div>
+    </div>`
+  })
+}
+document.getElementById('searchInput').oninput = doSearch;
+
+// 备份导入
+function openBackup(){ document.getElementById('popBackup').classList.remove('hidden'); }
+function closeBackup(){ document.getElementById('popBackup').classList.add('hidden'); }
+function exportData(){
+  const blob = new Blob([JSON.stringify(list,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '短剧小本本备份.json';
+  a.click();
+}
+function triggerImport(){ document.getElementById('importFile').click(); }
+document.getElementById('importFile').onchange = async function(e){
+  const f = e.target.files[0];
+  const txt = await f.text();
+  list = JSON.parse(txt); save(); render(); closeBackup(); alert('导入成功！');
+}
+
+render();
+</script>
+</body>
+</html>
